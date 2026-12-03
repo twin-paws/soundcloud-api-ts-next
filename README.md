@@ -15,6 +15,10 @@ TypeScript React hooks and Next.js API route handlers for the SoundCloud API. Wo
 
 [**API Docs**](https://twin-paws.github.io/soundcloud-api-ts-next/) · Built on [soundcloud-api-ts](https://github.com/twin-paws/soundcloud-api-ts) — the TypeScript-first SoundCloud API client.
 
+Built and maintained by [the sub delta](https://www.thesubdelta.com), where it runs in production. See [all our open source SoundCloud libraries](https://www.thesubdelta.com/open-source).
+
+**Used in production:** this package runs Sign in with SoundCloud on [thesubdelta.com](https://www.thesubdelta.com), using `createSCAuthManager` and `CookiePkceStore` from `soundcloud-api-ts-next/server`.
+
 > **When to use this vs direct API calls:** Use this package when you're building a Next.js app and want typed React hooks for SoundCloud data without exposing credentials to the browser. The hooks fetch through your Next.js API routes, keeping secrets server-side. Supports both App Router and Pages Router. For backend-only or non-React projects, use [soundcloud-api-ts](https://github.com/twin-paws/soundcloud-api-ts) directly.
 
 ## Install
