@@ -125,7 +125,33 @@ scKeys.searchTracks("lofi", 20) // ["sc", "search", "tracks", "lofi", 20]
 scKeys.searchUsers("dj")      // ["sc", "search", "users", "dj", "default"]
 scKeys.me()                   // ["sc", "me"]
 scKeys.meConnections()        // ["sc", "me", "connections"]
+scKeys.meFeed()               // ["sc", "me", "feed"]
+scKeys.meRecentlyPlayed()     // ["sc", "me", "recently-played"]
+scKeys.relatedTracks(123)     // ["sc", "track", "123", "related"]
+scKeys.relatedUsers(456)      // ["sc", "user", "456", "related"]
+scKeys.systemPlaylist(urn)    // ["sc", "system-playlist", urn]
 ```
+
+## Fetcher reference
+
+Every fetcher has a matching `scKeys` entry of the same name, except `resolve`.
+
+| Fetcher | Token | Returns |
+|---|---|---|
+| `scFetchers.track(id, token?)` | optional | `SoundCloudTrack` |
+| `scFetchers.tracks(ids, token?)` | optional | `SoundCloudTrack[]` (one batch request, max 200 IDs) |
+| `scFetchers.user(id, token?)` | optional | `SoundCloudUser` |
+| `scFetchers.playlist(id, token?)` | optional | `SoundCloudPlaylist` |
+| `scFetchers.searchTracks(q, limit?, token?)` | optional | Paginated tracks |
+| `scFetchers.searchUsers(q, limit?, token?)` | optional | Paginated users |
+| `scFetchers.relatedTracks(trackId, token?)` | optional | `SoundCloudTrack[]` |
+| `scFetchers.relatedUsers(userId, token?)` | optional | Paginated users |
+| `scFetchers.systemPlaylist(id, token?)` | optional | `SoundCloudSystemPlaylist` (a station, from a `station_urn`) |
+| `scFetchers.resolve(url, token?)` | optional | The API URL of the resource (not the resource itself) |
+| `scFetchers.me(token)` | required | `SoundCloudMe` |
+| `scFetchers.meConnections(token)` | required | `SoundCloudConnection[]` |
+| `scFetchers.meFeed(token, limit?)` | required | `SoundCloudActivitiesResponse` |
+| `scFetchers.meRecentlyPlayed(token)` | required | `SoundCloudTrack[]` |
 
 ## Per-call token override
 
