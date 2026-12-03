@@ -297,7 +297,9 @@ function TrackCard({ id }: { id: number }) {
 
 `scKeys` produces stable array keys (`["sc", "track", "123"]`) for cache invalidation across queries. `scFetchers` are plain async functions — no React dependency.
 
-See [`docs/tanstack-query.md`](./docs/tanstack-query.md) for RSC prefetch patterns, authenticated queries, and SWR examples.
+Fetchers cover tracks (`track`, `tracks`, `relatedTracks`), users (`user`, `relatedUsers`), playlists (`playlist`, `systemPlaylist`), search (`searchTracks`, `searchUsers`), `resolve`, and the authenticated user (`me`, `meConnections`, `meFeed`, `meRecentlyPlayed`).
+
+See [`docs/tanstack-query.md`](./docs/tanstack-query.md) for the full fetcher reference, RSC prefetch patterns, authenticated queries, and SWR examples.
 
 ---
 
@@ -342,6 +344,8 @@ function Feed() {
 ## Authentication
 
 Full OAuth 2.1 with PKCE via `secure.soundcloud.com`. No secrets on the client.
+
+`useSCAuth()` is the hook for login, logout and the current user. If you are writing your own hooks, `useSoundCloudContext()` returns the raw provider value (`apiPrefix`, `accessToken`, `user`, `isAuthenticated`, `authLoading`, `login`, `logout`).
 
 ### Login
 
