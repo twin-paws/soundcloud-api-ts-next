@@ -1,19 +1,15 @@
 "use client";
 
+import { likedItems } from "./likedItems.js";
 import { useAuthFetch } from "./useAuthFetch.js";
-import type { SoundCloudSystemPlaylist, HookResult } from "../../types.js";
-
-const extractCollection = (json: unknown): SoundCloudSystemPlaylist[] => {
-  const j = json as { collection?: SoundCloudSystemPlaylist[] };
-  return j.collection ?? (json as SoundCloudSystemPlaylist[]);
-};
+import type { SoundCloudLiked, SoundCloudSystemPlaylist, HookResult } from "../../types.js";
 
 /**
  * System playlists (stations) liked by the authenticated user
  * (`GET /me/likes/system-playlists`). Only fetches when authenticated.
  */
-export function useMeLikesSystemPlaylists(): HookResult<SoundCloudSystemPlaylist[]> {
-  return useAuthFetch<SoundCloudSystemPlaylist[]>("/me/likes/system-playlists", {
-    transform: extractCollection,
+export function useMeLikesSystemPlaylists(): HookResult<SoundCloudLiked<SoundCloudSystemPlaylist>[]> {
+  return useAuthFetch<SoundCloudLiked<SoundCloudSystemPlaylist>[]>("/me/likes/system-playlists", {
+    transform: likedItems,
   });
 }

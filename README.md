@@ -44,6 +44,7 @@ const sc = createSoundCloudRoutes({
 const handler = sc.handler();
 export const GET = handler;
 export const POST = handler;
+export const PUT = handler;
 export const DELETE = handler;
 ```
 
@@ -70,7 +71,7 @@ const sc = createSoundCloudRoutes({
   // CORS — restrict to your origin
   cors: {
     origin: process.env.NEXT_PUBLIC_BASE_URL!,
-    methods: ["GET", "POST", "DELETE"],
+    methods: ["GET", "POST", "PUT", "DELETE"],
   },
 
   // Block cross-origin state-changing requests
@@ -99,6 +100,8 @@ const sc = createSoundCloudRoutes({
   clientSecret: process.env.SOUNDCLOUD_CLIENT_SECRET!,
 });
 
+// Preserve multipart bodies for audio and artwork.
+export const config = { api: { bodyParser: false } };
 export default sc.pagesHandler();
 ```
 </details>
@@ -121,6 +124,8 @@ const sc = createSoundCloudRoutes({
   },
 });
 
+// Preserve multipart bodies for audio and artwork.
+export const config = { api: { bodyParser: false } };
 export default sc.pagesHandler();
 ```
 
@@ -191,6 +196,7 @@ All hooks return `{ data, loading, error }`.
 | `useUserSearch(query)` | Search users |
 | `useUserTracks(id)` | User's tracks |
 | `useUserPlaylists(id)` | User's playlists |
+| `useUserLikesPlaylists(id)` | User’s liked playlists |
 | `useUserLikes(id)` | User's liked tracks |
 | `useUserFollowers(id)` | User's followers |
 | `useUserFollowings(id)` | User's followings |
@@ -402,6 +408,7 @@ Available after login. Automatically pass the user's access token.
 |------|-------------|
 | `useMe()` | Current user profile |
 | `useMeTracks()` | Your tracks |
+| `useMeLikesPlaylists()` | Your liked playlists |
 | `useMeLikes()` | Your liked tracks |
 | `useMeLikesSystemPlaylists()` | Your liked stations |
 | `useMePlaylists()` | Your playlists |
@@ -410,12 +417,48 @@ Available after login. Automatically pass the user's access token.
 | `useMeFeed()` | Current activity feed |
 | `useMeRecentlyPlayed()` | Last 25 recently played tracks |
 
+### Uploads and metadata
+
+Export `PUT` in the App Router catch-all for updates. On Pages Router, disable the built-in body parser as shown above so the handler can read multipart files. Both routers buffer files in memory. Set an upload size limit at your hosting layer.
+
+Use the authenticated likes hooks for `liked_at`. SoundCloud omits this timestamp on other users' likes. Check `useMe().data?.upload_eligibility` before uploading. A null value means eligibility is unknown. Zero remaining uploads or seconds means the limit was reached. Null remaining counts mean unlimited.
+
+```tsx
+import { useMe, useUploadTrack, SoundCloudError } from "soundcloud-api-ts-next";
+
+function useSongUpload() {
+  const { data: me } = useMe();
+  const { uploadTrack, loading } = useUploadTrack();
+  async function upload(file: File) {
+    const limits = me?.upload_eligibility;
+    if (limits?.upload_allowed === false) return { resumeAt: limits.resume_at };
+    try {
+      return await uploadTrack({ title: file.name, asset_data: file, reveal_stats: false });
+    } catch (err) {
+      if (err instanceof SoundCloudError && err.errorCode === "track_creation_limit_reached") {
+        return { resumeAt: err.body?.resume_at };
+      }
+      throw err;
+    }
+  }
+  return { upload, loading };
+}
+```
+
+For direct API calls, send metadata as a JSON object. For track edits and playlist creation with artwork, send multipart fields `metadata` (JSON string) and `artwork_data` (file). Audio uploads use SoundCloud’s `track[...]` form fields and are never automatically retried.
+
+Each write hook returns its named async method, `loading` and `error`. The method resolves with the saved resource. Use `artist` for uploads and `metadata_artist` for edits. Set `reveal_comments` or `reveal_stats` to false to hide comments or counts. Supply `artwork_data` as a File or Blob when uploading, updating a track or creating a playlist.
+
 ### Actions
 
 Mutation hooks for authenticated users.
 
 | Hook | Methods |
 |------|---------|
+| `useUploadTrack()` | `uploadTrack(params)` |
+| `useUpdateTrack()` | `updateTrack(id, params)` |
+| `useCreatePlaylist()` | `createPlaylist(params)` |
+| `useUpdatePlaylist()` | `updatePlaylist(id, params)` |
 | `useLike()` | `likeTrack(id)`, `unlikeTrack(id)` |
 | `useFollow()` | `follow(userId)`, `unfollow(userId)` |
 | `useRepost()` | `repostTrack(id)`, `unrepostTrack(id)` |
@@ -544,6 +587,12 @@ The catch-all handler exposes these routes automatically:
 | `/tracks/:id/comments` | GET | Track comments |
 | `/tracks/:id/likes` | GET | Track likes |
 | `/tracks/:id/related` | GET | Related tracks |
+| `/tracks` | POST | Upload multipart `track[title]`, `track[asset_data]` and optional track fields (auth) |
+| `/tracks/:id` | PUT | Update track (auth) |
+| `/playlists` | POST | Create playlist (auth) |
+| `/playlists/:id` | PUT | Update playlist (auth) |
+| `/users/:id/likes/playlists` | GET | User's liked playlists |
+| `/me/likes/playlists` | GET | Your liked playlists (auth) |
 | `/tracks/:id/like` | POST/DELETE | Like/unlike (auth) |
 | `/tracks/:id/repost` | POST/DELETE | Repost/unrepost (auth) |
 | `/users/:id` | GET | User details |

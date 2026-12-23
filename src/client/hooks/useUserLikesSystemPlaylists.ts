@@ -1,14 +1,10 @@
 "use client";
 
+import { likedItems } from "./likedItems.js";
 import { useSoundCloudContext } from "../provider.js";
 import { useSCFetch } from "./_useSCFetch.js";
 import type { SCFetchOptions } from "./_useSCFetch.js";
-import type { SoundCloudSystemPlaylist, HookResult } from "../../types.js";
-
-const extractCollection = (json: unknown): SoundCloudSystemPlaylist[] => {
-  const j = json as { collection?: SoundCloudSystemPlaylist[] };
-  return j.collection ?? (json as SoundCloudSystemPlaylist[]);
-};
+import type { SoundCloudLiked, SoundCloudSystemPlaylist, HookResult } from "../../types.js";
 
 /**
  * System playlists (stations) liked by a user
@@ -20,11 +16,11 @@ const extractCollection = (json: unknown): SoundCloudSystemPlaylist[] => {
 export function useUserLikesSystemPlaylists(
   userId: string | number | undefined,
   options?: SCFetchOptions,
-): HookResult<SoundCloudSystemPlaylist[]> {
+): HookResult<SoundCloudLiked<SoundCloudSystemPlaylist>[]> {
   const { apiPrefix } = useSoundCloudContext();
   const url = userId != null ? `${apiPrefix}/users/${userId}/likes/system-playlists` : null;
-  return useSCFetch<SoundCloudSystemPlaylist[]>(url, {
+  return useSCFetch<SoundCloudLiked<SoundCloudSystemPlaylist>[]>(url, {
     ...options,
-    transform: extractCollection,
+    transform: likedItems,
   });
 }

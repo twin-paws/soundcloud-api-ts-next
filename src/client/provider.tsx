@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useContext, useState, useCallback, useEffect, type ReactNode } from "react";
-import type { SoundCloudUser } from "soundcloud-api-ts";
+import type { SoundCloudMe } from "soundcloud-api-ts";
 
 /**
  * Internal context value shape for the SoundCloud provider.
@@ -13,7 +13,7 @@ export interface SoundCloudContextValue {
   /** API route prefix used for all fetch calls (e.g. `"/api/soundcloud"`). */
   apiPrefix: string;
   /** The authenticated user's profile, or `null`. */
-  user: SoundCloudUser | null;
+  user: SoundCloudMe | null;
   /** Current OAuth access token, or `null`. */
   accessToken: string | null;
   /** Whether the user is fully authenticated (has token + profile). */
@@ -81,7 +81,7 @@ export function SoundCloudProvider({
   const [accessToken, setAccessToken] = useState<string | null>(null);
   const [_refreshToken, setRefreshToken] = useState<string | null>(null);
   const [_expiresAt, setExpiresAt] = useState<number | null>(null);
-  const [user, setUser] = useState<SoundCloudUser | null>(null);
+  const [user, setUser] = useState<SoundCloudMe | null>(null);
   const [authLoading, setAuthLoading] = useState(false);
 
   const _setAuth = useCallback(

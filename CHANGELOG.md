@@ -2,6 +2,17 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.17.0] - 2026-12-22
+
+Updated to `soundcloud-api-ts@^1.17.0`.
+
+- `useMe()` and the auth profile expose `SoundCloudMe.upload_eligibility`. A null value means eligibility is unknown.
+- Likes include optional `liked_at` on the authenticated user's own lists. Use `useMeLikesPlaylists()` and `useUserLikesPlaylists(id)` for playlists.
+- `useUploadTrack().uploadTrack(params)` and `useUpdateTrack().updateTrack(id, params)` support quiet mode and artwork.
+- `useCreatePlaylist().createPlaylist(params)` and `useUpdatePlaylist().updatePlaylist(id, params)` support playlist metadata. Artwork is available on creation.
+- Export PUT alongside GET, POST and DELETE. For multipart uploads on Pages Router, export `const config = { api: { bodyParser: false } }` from the API route.
+- For HTTP 429 with `errorCode === "track_creation_limit_reached"`, inspect `SoundCloudError.body?.resume_at`.
+
 ## [1.16.0] - 2026-11-22
 
 Matches `soundcloud-api-ts@^1.16.0` (system playlists / stations). From this release the minor version tracks `soundcloud-api-ts` (1.16.x wraps 1.16.x), so 1.15.0 is skipped.

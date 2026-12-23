@@ -1,7 +1,8 @@
 "use client";
 
+import { likedItems } from "./likedItems.js";
 import { useAuthFetch } from "./useAuthFetch.js";
-import type { SoundCloudTrack, HookResult } from "../../types.js";
+import type { SoundCloudLiked, SoundCloudTrack, HookResult } from "../../types.js";
 
 /**
  * Fetch the current authenticated user's liked tracks.
@@ -22,6 +23,8 @@ import type { SoundCloudTrack, HookResult } from "../../types.js";
  * @see {@link useMe} for the current user's profile
  * @see {@link useLike} for liking/unliking tracks
  */
-export function useMeLikes(): HookResult<SoundCloudTrack[]> {
-  return useAuthFetch<SoundCloudTrack[]>("/me/likes");
+export function useMeLikes(): HookResult<SoundCloudLiked<SoundCloudTrack>[]> {
+  return useAuthFetch<SoundCloudLiked<SoundCloudTrack>[]>("/me/likes", {
+    transform: likedItems,
+  });
 }

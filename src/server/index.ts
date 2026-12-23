@@ -23,6 +23,7 @@
  *
  * export const GET = sc.handler();
  * export const POST = sc.handler();
+ * export const PUT = sc.handler();
  * ```
  *
  * @module

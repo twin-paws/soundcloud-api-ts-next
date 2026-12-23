@@ -3,7 +3,8 @@ import {
   signOut,
   scFetchUrl,
 } from "soundcloud-api-ts";
-import type { SoundCloudRoutesConfig, SCRouteTelemetry } from "../types.js";
+import type { SoundCloudRoutesConfig } from "../types.js";
+import { writeResource, writeTarget } from "./writes.js";
 import { SCAuthManager } from "./auth.js";
 import { createCcTokenCache } from "../cc-token.js";
 
@@ -135,13 +136,31 @@ function applyCacheControl(
   return new Response(response.body, { status: response.status, headers });
 }
 
+function upstreamDetails(err: { errorCode?: string; body?: { resume_at?: string | null } } | null) {
+  return {
+    ...(err?.errorCode ? { errorCode: err.errorCode } : {}),
+    ...(err?.errorCode === "track_creation_limit_reached" ? { resume_at: err.body?.resume_at } : {}),
+  };
+}
+
+async function readBody(request: Request) {
+  try {
+    if (request.headers.get("content-type")?.startsWith("multipart/form-data")) {
+      return await request.formData();
+    }
+    return await request.json();
+  } catch {
+    return undefined;
+  }
+}
+
 async function handleRoute(
   pathname: string,
   url: URL,
-  method: string = "GET",
-  headers: Headers = new Headers(),
-  body?: any,
-  requestId: string = globalThis.crypto.randomUUID(),
+  method: string,
+  headers: Headers,
+  loadBody: () => Promise<unknown>,
+  requestId: string,
 ): Promise<Response> {
   // ── Route filtering (allowlist / denylist) ─────────────────────────────
   const prefix = routePrefix(pathname);
@@ -192,7 +211,7 @@ async function handleRoute(
     if (!auth) {
       return routeError("INTERNAL_ERROR", "redirectUri not configured", 500, requestId);
     }
-    const refreshTokenValue = body?.refresh_token;
+    const refreshTokenValue = (await loadBody() as { refresh_token?: string } | undefined)?.refresh_token;
     if (!refreshTokenValue) {
       return routeError("BAD_REQUEST", "Missing refresh_token", 400, requestId);
     }
@@ -206,7 +225,7 @@ async function handleRoute(
 
   // POST /auth/logout
   if (pathname === "/auth/logout" && method === "POST") {
-    const accessTokenValue = body?.access_token;
+    const accessTokenValue = (await loadBody() as { access_token?: string } | undefined)?.access_token;
     if (accessTokenValue) {
       try {
         await signOut(accessTokenValue);
@@ -218,8 +237,9 @@ async function handleRoute(
   }
 
   // ── CSRF protection for mutation action routes ─────────────────────────
-  if (ctx.config.csrfProtection && (method === "POST" || method === "DELETE")) {
-    const isActionPath =
+  const target = writeTarget(pathname, method);
+  if (ctx.config.csrfProtection && (target || method === "POST" || method === "DELETE")) {
+    const isActionPath = target ||
       /^\/me\/follow\//.test(pathname) ||
       /^\/tracks\/[^/]+\/(like|repost)$/.test(pathname) ||
       /^\/playlists\/[^/]+\/(like|repost)$/.test(pathname);
@@ -251,6 +271,12 @@ async function handleRoute(
   // ── Authenticated "me" routes ──────────────────────────────────────────
   const userToken = getUserTokenFromHeaders(headers);
 
+  if (target) {
+    if (!userToken) return routeError("UNAUTHORIZED", "Authorization required", 401, requestId);
+    const result = await writeResource(target, await loadBody(), userToken, getClient(), ctx.config);
+    return result ? jsonResponse(result) : routeError("BAD_REQUEST", "Invalid upload or metadata", 400, requestId);
+  }
+
   // GET /me
   if (pathname === "/me" && method === "GET") {
     if (!userToken) return routeError("UNAUTHORIZED", "Authorization required", 401, requestId);
@@ -270,6 +296,11 @@ async function handleRoute(
     if (!userToken) return routeError("UNAUTHORIZED", "Authorization required", 401, requestId);
     const result = await getClient().me.getLikesTracks(undefined, { token: userToken });
     return jsonResponse(result);
+  }
+
+  if (pathname === "/me/likes/playlists" && method === "GET") {
+    if (!userToken) return routeError("UNAUTHORIZED", "Authorization required", 401, requestId);
+    return jsonResponse(await getClient().me.getLikesPlaylists(undefined, { token: userToken }));
   }
 
   // GET /me/likes/system-playlists
@@ -541,6 +572,11 @@ async function handleRoute(
     return jsonResponse(result);
   }
 
+  const likedPlaylists = pathname.match(/^\/users\/([^/]+)\/likes\/playlists$/);
+  if (likedPlaylists) {
+    return jsonResponse(await getClient().users.getLikesPlaylists(likedPlaylists[1], undefined, { token }));
+  }
+
   // /users/:id/likes/system-playlists
   const userLikesSystemPlaylistsMatch = pathname.match(/^\/users\/([^/]+)\/likes\/system-playlists$/);
   if (userLikesSystemPlaylistsMatch) {
@@ -617,6 +653,7 @@ async function handleRoute(
  * const handle = sc.handler();
  * export const GET = handle;
  * export const POST = handle;
+ * export const PUT = handle;
  * export const DELETE = handle;
  * ```
  *
@@ -700,6 +737,10 @@ export function createSoundCloudRoutes(config: SoundCloudRoutesConfig) {
       const token = await ensureToken();
       return getClient().playlists.getSystemPlaylist(id, { token, ...options });
     },
+    async getUserLikesPlaylists(userId: string | number) {
+      const token = await ensureToken();
+      return getClient().users.getLikesPlaylists(userId, undefined, { token });
+    },
     async getUserLikesSystemPlaylists(userId: string | number) {
       const token = await ensureToken();
       return getClient().users.getLikesSystemPlaylists(userId, undefined, { token });
@@ -726,16 +767,7 @@ export function createSoundCloudRoutes(config: SoundCloudRoutesConfig) {
           routePath = match ? match[1] : url.pathname;
           prefix = routePrefix(routePath);
 
-          let body: any = undefined;
-          if (request.method === "POST" || request.method === "PUT" || request.method === "PATCH") {
-            try {
-              body = await request.json();
-            } catch {
-              body = undefined;
-            }
-          }
-
-          let response = await handleRoute(routePath, url, request.method, request.headers, body, requestId);
+          let response = await handleRoute(routePath, url, request.method, request.headers, () => readBody(request), requestId);
           response = applyCacheControl(response, prefix, request.method, ctx.config.cacheHeaders);
           response = applyCors(response, ctx.config.cors);
           ctx.config.onRouteComplete?.({
@@ -761,7 +793,7 @@ export function createSoundCloudRoutes(config: SoundCloudRoutesConfig) {
               message: err?.message ?? "Internal server error",
               status,
               requestId,
-              ...(err?.errorCode ? { errorCode: err.errorCode } : {}),
+              ...upstreamDetails(err),
             },
             status,
           );
@@ -797,7 +829,17 @@ export function createSoundCloudRoutes(config: SoundCloudRoutesConfig) {
             headers.set("authorization", req.headers.authorization);
           }
 
-          let response = await handleRoute(routePath, url, req.method || "GET", headers, req.body, requestId);
+          if (req.headers.origin) headers.set("origin", req.headers.origin);
+          const method = req.method || "GET";
+          const load = async () => {
+            if (req.body !== undefined || !req.headers["content-type"]) return req.body;
+            // Pages Router with api.bodyParser disabled supplies a Node stream.
+            return readBody(new Request(url, {
+              method, headers: { "content-type": req.headers["content-type"] },
+              body: req, duplex: "half",
+            } as RequestInit));
+          };
+          let response = await handleRoute(routePath, url, method, headers, load, requestId);
           response = applyCacheControl(response, prefix, req.method || "GET", ctx.config.cacheHeaders);
           const body = await response.json();
           ctx.config.onRouteComplete?.({
@@ -832,6 +874,7 @@ export function createSoundCloudRoutes(config: SoundCloudRoutesConfig) {
             message: err?.message ?? "Internal server error",
             status,
             requestId,
+            ...upstreamDetails(err),
           });
         }
       };

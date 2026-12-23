@@ -2,7 +2,7 @@
 
 import { useMemo } from "react";
 import { useInfinite } from "./useInfinite.js";
-import type { SoundCloudTrack, InfiniteResult } from "../../types.js";
+import type { SoundCloudLiked, SoundCloudTrack, InfiniteResult } from "../../types.js";
 
 /**
  * Fetch a user's liked tracks with infinite/paginated loading.
@@ -24,7 +24,7 @@ import type { SoundCloudTrack, InfiniteResult } from "../../types.js";
  */
 export function useInfiniteUserLikes(
   userId: string | number | null,
-): InfiniteResult<SoundCloudTrack> {
+): InfiniteResult<SoundCloudLiked<SoundCloudTrack>> {
   const url = useMemo(() => (userId ? `/users/${userId}/likes/tracks` : null), [userId]);
-  return useInfinite<SoundCloudTrack>(url, !!userId);
+  return useInfinite<SoundCloudLiked<SoundCloudTrack>>(url, !!userId);
 }

@@ -1,4 +1,4 @@
-# soundcloud-api-ts-next v1.16.0
+# soundcloud-api-ts-next v1.17.0
 
 > React hooks and Next.js API route handlers for the SoundCloud API. Client secrets stay on the server.
 
@@ -93,7 +93,7 @@ All return { data: T[], loading, error, hasMore, loadMore, reset }
   - getToken: optional async function returning a token string (for custom token stores like Redis)
   - onRouteComplete: optional callback receiving SCRouteTelemetry { route, method, durationMs, status, error? } after every route
   - onRequest: optional callback receiving SCRequestTelemetry (from soundcloud-api-ts) for per-SC-API-call telemetry
-  - .handler() — App Router catch-all (assign to GET, POST, DELETE)
+  - .handler() — App Router catch-all (assign to GET, POST, PUT, DELETE)
   - .pagesHandler() — Pages Router catch-all
   - .resolveUrl(url) — resolve a SoundCloud URL server-side
   - .searchTracks(q), .getTrack(id), .getUser(id), etc. — individual methods
@@ -112,9 +112,9 @@ All return { data: T[], loading, error, hasMore, loadMore, reset }
 ## TypeScript types (re-exported from soundcloud-api-ts)
 SoundCloudTrack, SoundCloudUser, SoundCloudPlaylist, SoundCloudComment, SoundCloudStreams, SoundCloudToken, SoundCloudMe, SoundCloudConnection, SoundCloudActivitiesResponse, SoundCloudError, SCRouteTelemetry, SCRequestTelemetry
 
-## Underlying client (soundcloud-api-ts v1.16.0+)
+## Underlying client (soundcloud-api-ts v1.17.0+)
 
-This package depends on soundcloud-api-ts ^1.16.0. Client-credentials tokens include refresh_token — routes/fetchers/server helpers reuse it. Search limit is options.limit (1–200, default 10), not the page-number argument. Track search defaults to access=playable.
+This package depends on soundcloud-api-ts ^1.17.0. Client-credentials tokens include refresh_token — routes/fetchers/server helpers reuse it. Search limit is options.limit (1–200, default 10), not the page-number argument. Track search defaults to access=playable.
 
 New capabilities available via the raw client and config:
 
@@ -201,10 +201,19 @@ Codes: NOT_FOUND | UNAUTHORIZED | UPSTREAM_ERROR | FORBIDDEN | BAD_REQUEST
 status comes from SoundCloudError.status (not statusCode).
 
 ## Related packages
-- soundcloud-api-ts — TypeScript-first SoundCloud API client (dependency, v1.16.0+)
+- soundcloud-api-ts — TypeScript-first SoundCloud API client (dependency, v1.17.0+)
 - soundcloud-widget-react — React embed. Pass `trackId={track.id}`.
 
 ## Links
 - npm: https://www.npmjs.com/package/soundcloud-api-ts-next
 - GitHub: https://github.com/twin-paws/soundcloud-api-ts-next
 - API client: https://github.com/twin-paws/soundcloud-api-ts
+
+## SDK 1.17.0 support
+
+- `useMe()` and the auth profile expose `SoundCloudMe.upload_eligibility`. A null value means eligibility is unknown.
+- Likes include optional `liked_at` on the authenticated user's own lists. Use `useMeLikesPlaylists()` and `useUserLikesPlaylists(id)` for playlists.
+- `useUploadTrack().uploadTrack(params)` and `useUpdateTrack().updateTrack(id, params)` support quiet mode and artwork.
+- `useCreatePlaylist().createPlaylist(params)` and `useUpdatePlaylist().updatePlaylist(id, params)` support playlist metadata. Artwork is available on creation.
+- Export PUT alongside GET, POST and DELETE. For multipart uploads on Pages Router, export `const config = { api: { bodyParser: false } }` from the API route.
+- For HTTP 429 with `errorCode === "track_creation_limit_reached"`, inspect `SoundCloudError.body?.resume_at`.

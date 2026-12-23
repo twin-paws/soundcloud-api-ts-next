@@ -41,7 +41,7 @@ const sc = createSoundCloudRoutes({
   // CORS — allow your front-end origin
   cors: {
     origin: process.env.NEXT_PUBLIC_BASE_URL ?? "http://localhost:3000",
-    methods: ["GET", "POST", "DELETE"],
+    methods: ["GET", "POST", "PUT", "DELETE"],
   },
 
   // Require matching Origin header on mutation routes (like/repost/follow)
@@ -58,4 +58,5 @@ const sc = createSoundCloudRoutes({
 const handler = sc.handler();
 export const GET = handler;
 export const POST = handler;
+export const PUT = handler;
 export const DELETE = handler;

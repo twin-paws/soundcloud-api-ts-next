@@ -1,4 +1,4 @@
-# soundcloud-api-ts-next v1.16.0
+# soundcloud-api-ts-next v1.17.0
 
 > React hooks and Next.js API route handlers for the SoundCloud API. Client secrets stay on the server.
 
@@ -77,8 +77,8 @@ function useMeRecentlyPlayed(): HookResult<SoundCloudTrack[]>
 ```ts
 // System playlists (stations) — 1.16.0. id is a full URN or its identifier portion; use track.station_urn / user.station_urn.
 function useSystemPlaylist(id: string | null | undefined): HookResult<SoundCloudSystemPlaylist>
-function useUserLikesSystemPlaylists(userId: string | number | undefined): HookResult<SoundCloudSystemPlaylist[]>
-function useMeLikesSystemPlaylists(): HookResult<SoundCloudSystemPlaylist[]>
+function useUserLikesSystemPlaylists(userId: string | number | undefined): HookResult<SoundCloudLiked<SoundCloudSystemPlaylist>[]>
+function useMeLikesSystemPlaylists(): HookResult<SoundCloudLiked<SoundCloudSystemPlaylist>[]>
 ```
 
 ```ts
@@ -120,7 +120,7 @@ function useUserPlaylists(userId: string | number | undefined): HookResult<Sound
 Fetch a user's playlists.
 
 ```ts
-function useUserLikes(userId: string | number | undefined): HookResult<SoundCloudTrack[]>
+function useUserLikes(userId: string | number | undefined): HookResult<SoundCloudLiked<SoundCloudTrack>[]>
 ```
 Fetch a user's liked tracks.
 
@@ -171,7 +171,7 @@ function useInfiniteUserSearch(query: string, options?: { limit?: number }): Inf
 function useInfinitePlaylistSearch(query: string, options?: { limit?: number }): InfiniteResult<SoundCloudPlaylist>
 function useInfiniteUserTracks(userId: string | number | null): InfiniteResult<SoundCloudTrack>
 function useInfiniteUserPlaylists(userId: string | number | null): InfiniteResult<SoundCloudPlaylist>
-function useInfiniteUserLikes(userId: string | number | null): InfiniteResult<SoundCloudTrack>
+function useInfiniteUserLikes(userId: string | number | null): InfiniteResult<SoundCloudLiked<SoundCloudTrack>>
 function useInfiniteUserFollowers(userId: string | number | null): InfiniteResult<SoundCloudUser>
 function useInfiniteUserFollowings(userId: string | number | null): InfiniteResult<SoundCloudUser>
 function useInfiniteTrackComments(trackId: string | number | null): InfiniteResult<SoundCloudComment>
@@ -182,7 +182,7 @@ function useInfinitePlaylistTracks(playlistId: string | number | null): Infinite
 
 ```ts
 function useSCAuth(): {
-  user: SoundCloudUser | null;
+  user: SoundCloudMe | null;
   isAuthenticated: boolean;
   loading: boolean;
   login: () => void;
@@ -193,7 +193,7 @@ function useSCAuth(): {
 Full OAuth 2.1 with PKCE. Redirects to SoundCloud for login, exchanges code for tokens.
 
 ```ts
-function useMe(): HookResult<SoundCloudUser>
+function useMe(): HookResult<SoundCloudMe>
 ```
 Current authenticated user profile.
 
@@ -203,7 +203,9 @@ function useMeTracks(): HookResult<SoundCloudTrack[]>
 Current user's tracks.
 
 ```ts
-function useMeLikes(): HookResult<SoundCloudTrack[]>
+function useMeLikesPlaylists(): HookResult<SoundCloudLiked<SoundCloudPlaylist>[]>
+function useUserLikesPlaylists(userId: string | number | undefined, options?: SCFetchOptions): HookResult<SoundCloudLiked<SoundCloudPlaylist>[]>
+function useMeLikes(): HookResult<SoundCloudLiked<SoundCloudTrack>[]>
 ```
 Current user's liked tracks.
 
@@ -277,7 +279,7 @@ function createSoundCloudRoutes(config: {
 ```
 
 Returns an object with:
-- `.handler()` — App Router catch-all handler (assign to GET, POST, DELETE)
+- `.handler()` — App Router catch-all handler (assign to GET, POST, PUT, DELETE)
 - `.pagesHandler()` — Pages Router catch-all handler
 - `.resolveUrl(url)` — resolve a SoundCloud URL to an API resource
 - `.searchTracks(q)`, `.getTrack(id)`, `.getUser(id)`, etc. — individual server-side methods
@@ -382,7 +384,7 @@ interface SoundCloudRoutesConfig {
   retryBaseDelay?: number;                   // default 1000ms — exponential backoff base
 }
 
-// From soundcloud-api-ts v1.16.0 — available via import from 'soundcloud-api-ts'
+// From soundcloud-api-ts v1.17.0 — available via import from 'soundcloud-api-ts'
 interface SoundCloudCache {
   get<T = unknown>(key: string): Promise<T | undefined> | T | undefined;
   set<T = unknown>(key: string, value: T, options: { ttlMs: number }): Promise<void> | void;
@@ -427,7 +429,7 @@ interface SCLoginResult {
 SoundCloudTrack, SoundCloudUser, SoundCloudPlaylist, SoundCloudComment, SoundCloudStreams, SoundCloudToken, SoundCloudPaginatedResponse, SoundCloudMe, SoundCloudConnection, SoundCloudWebProfile, SoundCloudActivity, SoundCloudActivitiesResponse, SoundCloudError
 
 ## Related packages
-- soundcloud-api-ts — TypeScript-first SoundCloud API client (dependency, v1.16.0+)
+- soundcloud-api-ts — TypeScript-first SoundCloud API client (dependency, v1.17.0+)
 - soundcloud-widget-react — React embed. Pass `trackId={track.id}`, not `SoundCloudWidget` / permalink.
 
 ## Links
@@ -435,3 +437,12 @@ SoundCloudTrack, SoundCloudUser, SoundCloudPlaylist, SoundCloudComment, SoundClo
 - GitHub: https://github.com/twin-paws/soundcloud-api-ts-next
 - API Docs: https://twin-paws.github.io/soundcloud-api-ts-next/
 - API client: https://github.com/twin-paws/soundcloud-api-ts
+
+## SDK 1.17.0 support
+
+- `useMe()` and the auth profile expose `SoundCloudMe.upload_eligibility`. A null value means eligibility is unknown.
+- Likes include optional `liked_at` on the authenticated user's own lists. Use `useMeLikesPlaylists()` and `useUserLikesPlaylists(id)` for playlists.
+- `useUploadTrack().uploadTrack(params)` and `useUpdateTrack().updateTrack(id, params)` support quiet mode and artwork.
+- `useCreatePlaylist().createPlaylist(params)` and `useUpdatePlaylist().updatePlaylist(id, params)` support playlist metadata. Artwork is available on creation.
+- Export PUT alongside GET, POST and DELETE. For multipart uploads on Pages Router, export `const config = { api: { bodyParser: false } }` from the API route.
+- For HTTP 429 with `errorCode === "track_creation_limit_reached"`, inspect `SoundCloudError.body?.resume_at`.

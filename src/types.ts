@@ -1,6 +1,13 @@
 /** A SoundCloud track object containing metadata like title, duration, artwork, and stream URLs. */
 export type {
   SoundCloudTrack,
+  SoundCloudLiked,
+  SoundCloudUploadEligibility,
+  SoundCloudErrorBody,
+  UploadTrackParams,
+  UpdateTrackParams,
+  CreatePlaylistParams,
+  UpdatePlaylistParams,
   /** A SoundCloud user profile with username, avatar, follower counts, etc. */
   SoundCloudUser,
   /** A SoundCloud playlist containing track references and metadata. */
@@ -202,7 +209,7 @@ export interface SoundCloudRoutesConfig {
     methods?: string[];
   };
   /**
-   * When `true`, POST/DELETE mutation routes (like, repost, follow) require a matching
+   * When `true`, POST/PUT/DELETE mutation routes (like, repost, follow) require a matching
    * `Origin` header. If `cors.origin` is also set, the Origin must match an allowed origin.
    * Helps prevent CSRF on action endpoints. Default: `false`.
    */
@@ -233,6 +240,8 @@ export interface SoundCloudToken {
  * @see {@link createSoundCloudRoutes} for configuration
  */
 export interface SCRouteError {
+  errorCode?: string;
+  resume_at?: string | null;
   /** Machine-readable error code (e.g. `"NOT_FOUND"`, `"UNAUTHORIZED"`, `"FORBIDDEN"`). */
   code: string;
   /** Human-readable error description. */
@@ -251,7 +260,7 @@ export interface SCRouteError {
  */
 export interface AuthState {
   /** The authenticated user's profile, or `null` if not logged in. */
-  user: import("soundcloud-api-ts").SoundCloudUser | null;
+  user: import("soundcloud-api-ts").SoundCloudMe | null;
   /** Current OAuth access token, or `null`. */
   accessToken: string | null;
   /** Current OAuth refresh token, or `null`. */

@@ -29,6 +29,7 @@ const routes = createSoundCloudRoutes({
 const handle = routes.handler();
 export const GET = handle;
 export const POST = handle;
+export const PUT = handle;
 export const DELETE = handle;
 ```
 
@@ -98,9 +99,9 @@ Uses **Trusted Publishing** via GitHub Releases (same as soundcloud-api-ts).
 7. **Search `limit`** — `useTrackSearch(q, { limit: 20 })` is page size. Do not pass limit as the second argument to `sc.search.tracks` (that is `pageNumber`).
 8. **Upstream errors** — `SoundCloudError.status` / `errorCode` / `isInvalidGrant`. Route envelopes now include `errorCode`.
 
-## Underlying Client (soundcloud-api-ts v1.16.0+)
+## Underlying Client (soundcloud-api-ts v1.17.0+)
 
-This package requires `soundcloud-api-ts ^1.16.0`. Stations: tracks and users may carry `station_urn`; pass it to `useSystemPlaylist(id)` or `GET /system-playlists/:id`. Client-credentials tokens include a `refresh_token` — this package reuses it (do not mint a new CC token every request). Search `limit` is 1–200 (default 10); track search defaults to `access=playable`.
+This package requires `soundcloud-api-ts ^1.17.0`. Stations: tracks and users may carry `station_urn`; pass it to `useSystemPlaylist(id)` or `GET /system-playlists/:id`. Client-credentials tokens include a `refresh_token` — this package reuses it (do not mint a new CC token every request). Search `limit` is 1–200 (default 10); track search defaults to `access=playable`.
 
 Key additions available to this package:
 
@@ -185,3 +186,12 @@ See `examples/app-router/` for a complete reference implementation:
 ## Full Documentation
 
 https://twin-paws.github.io/soundcloud-api-ts-next/
+
+## SDK 1.17.0 support
+
+- `useMe()` and the auth profile expose `SoundCloudMe.upload_eligibility`. A null value means eligibility is unknown.
+- Likes include optional `liked_at` on the authenticated user's own lists. Use `useMeLikesPlaylists()` and `useUserLikesPlaylists(id)` for playlists.
+- `useUploadTrack().uploadTrack(params)` and `useUpdateTrack().updateTrack(id, params)` support quiet mode and artwork.
+- `useCreatePlaylist().createPlaylist(params)` and `useUpdatePlaylist().updatePlaylist(id, params)` support playlist metadata. Artwork is available on creation.
+- Export PUT alongside GET, POST and DELETE. For multipart uploads on Pages Router, export `const config = { api: { bodyParser: false } }` from the API route.
+- For HTTP 429 with `errorCode === "track_creation_limit_reached"`, inspect `SoundCloudError.body?.resume_at`.

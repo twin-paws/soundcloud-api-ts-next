@@ -69,7 +69,7 @@ const sc = createSoundCloudRoutes({
 
   cors: {
     origin: "https://myapp.com",
-    methods: ["GET", "POST", "DELETE"],
+    methods: ["GET", "POST", "PUT", "DELETE"],
   },
 
   csrfProtection: true,

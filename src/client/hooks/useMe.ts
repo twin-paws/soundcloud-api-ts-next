@@ -1,7 +1,7 @@
 "use client";
 
 import { useAuthFetch } from "./useAuthFetch.js";
-import type { SoundCloudUser, HookResult } from "../../types.js";
+import type { SoundCloudMe, HookResult } from "../../types.js";
 
 /**
  * Fetch the current authenticated user's profile.
@@ -9,7 +9,7 @@ import type { SoundCloudUser, HookResult } from "../../types.js";
  * Requires the user to be authenticated via {@link SoundCloudProvider}.
  * Returns `null` data if not authenticated.
  *
- * @returns Hook result with `data` as a `SoundCloudUser`.
+ * @returns Hook result with `data` as a `SoundCloudMe`.
  *
  * @example
  * ```tsx
@@ -25,6 +25,6 @@ import type { SoundCloudUser, HookResult } from "../../types.js";
  * @see {@link useSCAuth} for login/logout actions
  * @see {@link useMeTracks} for the current user's tracks
  */
-export function useMe(): HookResult<SoundCloudUser> {
-  return useAuthFetch<SoundCloudUser>("/me");
+export function useMe(): HookResult<SoundCloudMe> {
+  return useAuthFetch<SoundCloudMe>("/me");
 }
